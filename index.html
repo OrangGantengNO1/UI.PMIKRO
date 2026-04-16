@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>IoT Dashboard Minimalist</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap');
+
+        body { 
+            font-family: 'Poppins', sans-serif; margin: 0; padding: 0;
+            display: flex; flex-direction: column; align-items: center;
+            min-height: 100vh;
+            background: url('download (1).jpg') no-repeat center center fixed; 
+            background-size: cover; background-color: #222; color: white;
+        }
+
+        body::before {
+            content: ""; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.65); z-index: -1;
+        }
+
+        #start-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95); z-index: 100;
+            display: flex; justify-content: center; align-items: center; text-align: center;
+        }
+
+        #main-page { text-align: center; width: 100%; display: none; animation: fadeIn 0.8s; }
+        .container { display: flex; flex-wrap: wrap; justify-content: center; gap: 25px; padding: 20px; }
+
+        .card { 
+            background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 25px; 
+            width: 250px; padding: 30px; cursor: pointer; transition: 0.3s;
+        }
+
+        .card:hover { transform: translateY(-10px); background: rgba(0, 212, 255, 0.15); }
+        .sensor-icon { font-size: 5em; margin: 15px 0; filter: drop-shadow(0 0 10px rgba(0,212,255,0.5)); }
+        .sensor-name { font-size: 1.3em; font-weight: 600; color: #00d4ff; letter-spacing: 1px; }
+        
+        /* Gaya untuk teks angka sensor */
+        .sensor-value { font-size: 2.5em; font-weight: 600; margin: 10px 0; }
+        .sensor-unit { font-size: 0.5em; vertical-align: middle; opacity: 0.8; }
+
+        #detail-page { 
+            display: none; width: 90%; max-width: 850px; margin-top: 40px;
+            background: rgba(0, 0, 0, 0.8); padding: 30px; border-radius: 25px;
+            backdrop-filter: blur(15px); border: 1px solid rgba(0, 212, 255, 0.3);
+            animation: slideUp 0.5s ease-out;
+        }
+
+        .btn-back {
+            background: linear-gradient(45deg, #ff4757, #ff6b81); color: white; border: none;
+            padding: 12px 30px; border-radius: 50px; cursor: pointer; font-weight: 600;
+            margin-bottom: 25px; box-shadow: 0 4px 15px rgba(255, 71, 87, 0.4);
+        }
+
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 15px; border-bottom: 1px solid rgba(255,255,255,0.1); text-align: center; }
+        th { color: #00d4ff; font-weight: 600; text-transform: uppercase; font-size: 0.9em; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <div id="start-overlay">
+        <div>
+            <h1 style="margin-bottom: 20px;">Ready to Monitor?</h1>
+            <button class="btn-back" style="background:#00d4ff; color:black; font-size: 1.1em;" onclick="startApp()">START DASHBOARD</button>
+        </div>
+    </div>
+
+    <audio id="audio-utama" loop src="audio.mp4"></audio>
+    <audio id="audio-suhu" loop src="audio1.mp4"></audio>
+    <audio id="audio-hum" loop src="audio4.mp4"></audio>
+    <audio id="audio-light" loop src="audio5.mp4"></audio>
+
+    <div id="main-page">
+        <h1 style="margin-top:40px; text-shadow: 0 0 20px rgba(0,212,255,0.5);">UI P.MIKRO</h1>
+        <div class="container">
+            <div class="card" onclick="openDetail('Suhu', '🌡️', '°C', 'audio-suhu')">
+                <div class="sensor-name">Suhu</div>
+                <div class="sensor-icon">🌡️</div>
+                <div class="sensor-value"><span id="val_temp">0</span><span class="sensor-unit">°C</span></div>
+                <p style="font-size: 0.8em; opacity: 0.6;">Klik untuk riwayat</p>
+            </div>
+
+            <div class="card" onclick="openDetail('Kelembaban', '💧', '%', 'audio-hum')">
+                <div class="sensor-name">Kelembaban</div>
+                <div class="sensor-icon">💧</div>
+                <div class="sensor-value"><span id="val_hum">0</span><span class="sensor-unit">%</span></div>
+                <p style="font-size: 0.8em; opacity: 0.6;">Klik untuk riwayat</p>
+            </div>
+
+            <div class="card" onclick="openDetail('Cahaya', '💡', 'Raw', 'audio-light')">
+                <div class="sensor-name">Cahaya</div>
+                <div class="sensor-icon">💡</div>
+                <div class="sensor-value"><span id="val_lux">0</span><span class="sensor-unit">LDR</span></div>
+                <p style="font-size: 0.8em; opacity: 0.6;">Klik untuk riwayat</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="detail-page">
+        <button class="btn-back" onclick="closeDetail()">← Kembali ke Dashboard</button>
+        <h2 id="detail-title" style="color:#00d4ff;">Detail</h2>
+        <div style="font-size: 4em; margin: 20px 0;" id="detail-icon"></div>
+        <table>
+            <thead>
+                <tr><th>Waktu</th><th>Nilai</th><th>Satuan</th></tr>
+            </thead>
+            <tbody id="log-table"></tbody>
+        </table>
+    </div>
+
+    <script>
+        let currentAudio = null;
+        let sensorLogs = { "Suhu": [], "Kelembaban": [], "Cahaya": [] };
+
+        function playMusic(id) {
+            if (currentAudio) {
+                currentAudio.pause();
+                currentAudio.currentTime = 0;
+            }
+            currentAudio = document.getElementById(id);
+            if(currentAudio) {
+                currentAudio.play().catch(e => console.log("Autoplay blocked"));
+            }
+        }
+
+        function startApp() {
+            document.getElementById('start-overlay').style.display = 'none';
+            document.getElementById('main-page').style.display = 'block';
+            playMusic('audio-utama');
+            updateData(); // Mulai ambil data
+        }
+
+        function openDetail(name, icon, unit, audioId) {
+            playMusic(audioId);
+            document.getElementById('main-page').style.display = 'none';
+            document.getElementById('detail-page').style.display = 'block';
+            document.getElementById('detail-title').innerText = "Log Data " + name;
+            document.getElementById('detail-icon').innerText = icon;
+            renderTable(name);
+        }
+
+        function renderTable(name) {
+            let tableHTML = "";
+            sensorLogs[name].forEach(item => {
+                tableHTML += `<tr><td>${item.time}</td><td>${item.value}</td><td>${item.unit}</td></tr>`;
+            });
+            document.getElementById('log-table').innerHTML = tableHTML;
+        }
+
+        function closeDetail() {
+            document.getElementById('detail-page').style.display = 'none';
+            document.getElementById('main-page').style.display = 'block';
+            playMusic('audio-utama');
+        }
+
+        function updateData() {
+            fetch('/data')
+            .then(res => res.json())
+            .then(val => {
+                processData(val.temp, val.hum, val.ldr);
+            })
+            .catch(e => {
+                // Simulasi Data untuk GitHub
+                let sTemp = (Math.random() * (35 - 25) + 25).toFixed(1);
+                let sHum = Math.floor(Math.random() * (80 - 40) + 40);
+                let sLdr = Math.floor(Math.random() * 4095);
+                processData(parseFloat(sTemp), sHum, sLdr);
+            });
+        }
+
+        function processData(t, h, l) {
+            let now = new Date().toLocaleTimeString('id-ID');
+            
+            // Tampilkan angka langsung di Dashboard (Pengganti Grafik Jam)
+            document.getElementById('val_temp').innerText = t;
+            document.getElementById('val_hum').innerText = h;
+            document.getElementById('val_lux').innerText = l;
+
+            sensorLogs["Suhu"].unshift({time:now, value:t, unit:"°C"});
+            sensorLogs["Kelembaban"].unshift({time:now, value:h, unit:"%"});
+            sensorLogs["Cahaya"].unshift({time:now, value:l, unit:"Raw"});
+
+            if(sensorLogs["Suhu"].length > 10) { 
+                sensorLogs["Suhu"].pop(); 
+                sensorLogs["Kelembaban"].pop(); 
+                sensorLogs["Cahaya"].pop(); 
+            }
+
+            if(document.getElementById('detail-page').style.display === 'block') {
+                let currentName = document.getElementById('detail-title').innerText.replace("Log Data ", "");
+                renderTable(currentName);
+            }
+        }
+        
+        // Interval update tetap berjalan
+        setInterval(updateData, 3000);
+    </script>
+</body>
+</html>
